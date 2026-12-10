@@ -276,6 +276,49 @@ function stayLabel(booking) {
   } · ${booking.nights} ${booking.nights === 1 ? 'night' : 'nights'}`
 }
 
+function BookingDetails({ b }) {
+  return (
+    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-stone-50 p-4 text-sm">
+      <dt className="text-stone-500">Guest</dt>
+      <dd className="text-stone-900">{b.guest_name}</dd>
+      <dt className="text-stone-500">Stay</dt>
+      <dd className="text-stone-900">
+        {b.listing?.title ?? 'Your listing'}
+        {b.listing?.city ? `, ${b.listing.city}` : ''}
+      </dd>
+      <dt className="text-stone-500">Check-in</dt>
+      <dd className="text-stone-900">{formatLongDate(b.check_in)}</dd>
+      <dt className="text-stone-500">Check-out</dt>
+      <dd className="text-stone-900">{formatLongDate(b.check_out)}</dd>
+      <dt className="text-stone-500">Guests</dt>
+      <dd className="text-stone-900">{b.guests}</dd>
+      <dt className="text-stone-500">Nights</dt>
+      <dd className="text-stone-900">
+        {b.nights} × {formatNaira(b.price_per_night)}
+      </dd>
+      {b.cleaning_fee > 0 && (
+        <>
+          <dt className="text-stone-500">Cleaning fee</dt>
+          <dd className="text-stone-900">{formatNaira(b.cleaning_fee)}</dd>
+        </>
+      )}
+      <dt className="text-stone-500">You earn</dt>
+      <dd className="font-semibold text-stone-900">{formatNaira(hostPayout(b))}</dd>
+      <dt className="text-stone-500">Status</dt>
+      <dd className="text-stone-900">
+        {b.status === 'confirmed' ? 'Confirmed' : 'Awaiting your reply'} ·{' '}
+        {b.payment_status === 'paid' ? 'Paid' : 'Awaiting payment'}
+      </dd>
+      {b.created_at && (
+        <>
+          <dt className="text-stone-500">Requested</dt>
+          <dd className="text-stone-900">{formatLongDate(b.created_at.slice(0, 10))}</dd>
+        </>
+      )}
+    </dl>
+  )
+}
+
 // Pending requests the host must answer, and confirmed guests on the way.
 function HostBookings({ bookings, respondingId, onRespond }) {
   const [openId, setOpenId] = useState(null)
@@ -332,38 +375,7 @@ function HostBookings({ bookings, respondingId, onRespond }) {
                     >
                       {openId === b.id ? 'Hide details' : 'View details'}
                     </button>
-                    {openId === b.id && (
-                      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-stone-50 p-4 text-sm">
-                        <dt className="text-stone-500">Guest</dt>
-                        <dd className="text-stone-900">{b.guest_name}</dd>
-                        <dt className="text-stone-500">Stay</dt>
-                        <dd className="text-stone-900">{b.listing?.title ?? 'Your listing'}{b.listing?.city ? `, ${b.listing.city}` : ''}</dd>
-                        <dt className="text-stone-500">Check-in</dt>
-                        <dd className="text-stone-900">{formatLongDate(b.check_in)}</dd>
-                        <dt className="text-stone-500">Check-out</dt>
-                        <dd className="text-stone-900">{formatLongDate(b.check_out)}</dd>
-                        <dt className="text-stone-500">Guests</dt>
-                        <dd className="text-stone-900">{b.guests}</dd>
-                        <dt className="text-stone-500">Nights</dt>
-                        <dd className="text-stone-900">
-                          {b.nights} × {formatNaira(b.price_per_night)}
-                        </dd>
-                        {b.cleaning_fee > 0 && (
-                          <>
-                            <dt className="text-stone-500">Cleaning fee</dt>
-                            <dd className="text-stone-900">{formatNaira(b.cleaning_fee)}</dd>
-                          </>
-                        )}
-                        <dt className="text-stone-500">You earn</dt>
-                        <dd className="font-semibold text-stone-900">{formatNaira(hostPayout(b))}</dd>
-                        {b.created_at && (
-                          <>
-                            <dt className="text-stone-500">Requested</dt>
-                            <dd className="text-stone-900">{formatLongDate(b.created_at.slice(0, 10))}</dd>
-                          </>
-                        )}
-                      </dl>
-                    )}
+                    {openId === b.id && <BookingDetails b={b} />}
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
@@ -404,7 +416,7 @@ function HostBookings({ bookings, respondingId, onRespond }) {
                   layout
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="flex items-center gap-3 p-4"
+                  className="flex items-start gap-3 p-4"
                 >
                   <GuestAvatar name={b.guest_name} />
                   <div className="min-w-0 flex-1">
@@ -412,7 +424,18 @@ function HostBookings({ bookings, respondingId, onRespond }) {
                       {b.guest_name} <span className="font-normal text-stone-500">· {b.listing?.title}</span>
                     </p>
                     <p className="text-sm text-stone-500">{stayLabel(b)}</p>
-                    <ReportButton targetType="guest" targetId={b.traveler_id} label="Report guest" className="mt-1 text-xs" />
+                    <div className="mt-1 flex items-center gap-4">
+                      <ReportButton targetType="guest" targetId={b.traveler_id} label="Report guest" className="text-xs" />
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(openId === b.id ? null : b.id)}
+                        aria-expanded={openId === b.id}
+                        className="text-xs font-medium text-emerald-800 underline-offset-4 hover:underline"
+                      >
+                        {openId === b.id ? 'Hide details' : 'View details'}
+                      </button>
+                    </div>
+                    {openId === b.id && <BookingDetails b={b} />}
                   </div>
                   <span className="text-right text-sm">
                     <span className="block font-semibold text-stone-900">{formatNaira(hostPayout(b))}</span>
