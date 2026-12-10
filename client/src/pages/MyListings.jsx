@@ -26,7 +26,7 @@ import { useAuth } from '../context/AuthContext'
 import { useAsync } from '../hooks/useAsync'
 import { deleteListing, fetchHostListings, updateListingStatus } from '../lib/listings'
 import { fetchHostBookings, hostPayout, respondToBooking } from '../lib/bookings'
-import { formatShortDate, todayISO } from '../lib/dates'
+import { formatLongDate, formatShortDate, todayISO } from '../lib/dates'
 import { formatNaira, initials } from '../lib/format'
 import { propertyLabel } from '../lib/constants'
 import { ease, fadeUp, stagger } from '../lib/motion'
@@ -278,6 +278,7 @@ function stayLabel(booking) {
 
 // Pending requests the host must answer, and confirmed guests on the way.
 function HostBookings({ bookings, respondingId, onRespond }) {
+  const [openId, setOpenId] = useState(null)
   const today = todayISO()
   const requests = bookings.filter((b) => b.status === 'pending' && b.check_out >= today)
   const upcoming = bookings.filter((b) => b.status === 'confirmed' && b.check_out >= today)
@@ -323,6 +324,46 @@ function HostBookings({ bookings, respondingId, onRespond }) {
                     <p className="mt-1 text-sm">
                       You earn <span className="font-semibold text-stone-900">{formatNaira(hostPayout(b))}</span>
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(openId === b.id ? null : b.id)}
+                      aria-expanded={openId === b.id}
+                      className="mt-2 text-sm font-medium text-emerald-800 underline-offset-4 hover:underline"
+                    >
+                      {openId === b.id ? 'Hide details' : 'View details'}
+                    </button>
+                    {openId === b.id && (
+                      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-stone-50 p-4 text-sm">
+                        <dt className="text-stone-500">Guest</dt>
+                        <dd className="text-stone-900">{b.guest_name}</dd>
+                        <dt className="text-stone-500">Stay</dt>
+                        <dd className="text-stone-900">{b.listing?.title ?? 'Your listing'}{b.listing?.city ? `, ${b.listing.city}` : ''}</dd>
+                        <dt className="text-stone-500">Check-in</dt>
+                        <dd className="text-stone-900">{formatLongDate(b.check_in)}</dd>
+                        <dt className="text-stone-500">Check-out</dt>
+                        <dd className="text-stone-900">{formatLongDate(b.check_out)}</dd>
+                        <dt className="text-stone-500">Guests</dt>
+                        <dd className="text-stone-900">{b.guests}</dd>
+                        <dt className="text-stone-500">Nights</dt>
+                        <dd className="text-stone-900">
+                          {b.nights} × {formatNaira(b.price_per_night)}
+                        </dd>
+                        {b.cleaning_fee > 0 && (
+                          <>
+                            <dt className="text-stone-500">Cleaning fee</dt>
+                            <dd className="text-stone-900">{formatNaira(b.cleaning_fee)}</dd>
+                          </>
+                        )}
+                        <dt className="text-stone-500">You earn</dt>
+                        <dd className="font-semibold text-stone-900">{formatNaira(hostPayout(b))}</dd>
+                        {b.created_at && (
+                          <>
+                            <dt className="text-stone-500">Requested</dt>
+                            <dd className="text-stone-900">{formatLongDate(b.created_at.slice(0, 10))}</dd>
+                          </>
+                        )}
+                      </dl>
+                    )}
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
